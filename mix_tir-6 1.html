@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<!-- saved from url=(0058)https://julianoheerdt.github.io/simuladores/consorcio.html -->
+<html lang="pt-BR"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Simulador TIR — Consórcio + Capital de Giro</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet"/>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link href="./mix_tir 4.1_files/css2" rel="stylesheet">
+<script src="./mix_tir 4.1_files/pdf.min.js.baixados"></script>
+<script src="./mix_tir 4.1_files/jspdf.umd.min.js.baixados"></script>
+<script src="./mix_tir 4.1_files/jspdf.plugin.autotable.min.js.baixados"></script>
 <style>
 /* ══════════════════════════════════════════════════════════
    VISUAL SYSTEM
@@ -57,7 +57,7 @@ body{min-height:100vh}
 ::-webkit-scrollbar-thumb{background:var(--gray-300);border-radius:3px}
 ::-webkit-scrollbar-thumb:hover{background:var(--bb-navy-l)}
 
-.app{display:grid;grid-template-rows:auto auto 1fr;min-height:100vh}
+.app{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);min-height:100vh;height:100vh}
 
 .topbar{
   background:var(--bb-navy-d);
@@ -99,7 +99,7 @@ header{
 .nav-item.active{background:rgba(247,199,2,.18);color:var(--bb-yellow);font-weight:600}
 .header-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
 
-.main{display:grid;grid-template-columns:360px 1fr;height:calc(100vh - 104px)}
+.main{display:grid;grid-template-columns:360px 1fr;min-height:0;overflow:hidden}
 
 .sidebar{
   background: #e8f4fb;
@@ -169,6 +169,8 @@ input.giro-inp:focus{border-color:var(--acc-g);box-shadow:0 0 0 3px rgba(0,107,6
 .results-bar.visible {
   display: flex;
 }
+.results-bar .summary-extra{display:none}
+.results-bar .rc.horizontal{max-width:320px}
 
 .rc.horizontal {
   flex: 1 1 auto;
@@ -434,8 +436,30 @@ input[type=file]{display:none}
 .badge-cons{background:var(--acc-c-bg);color:var(--acc-c);border:1px solid var(--acc-c-bdr)}
 .badge-giro{background:var(--acc-g-bg);color:var(--acc-g);border:1px solid var(--acc-g-bdr)}
 .badge-yellow{background:#FFF3CC;color:#8B6800;border:1px solid #FFE480}
+
+/* ── SELETOR DE MODO GIRO ─────────────────────────────── */
+.mode-selector{
+  display:flex;border-radius:var(--r-md);overflow:hidden;
+  border:1.5px solid var(--gray-200);margin-bottom:14px;
+}
+.mode-btn{
+  flex:1;padding:8px 6px;border:none;background:var(--white);
+  font-family:var(--font);font-size:.74rem;font-weight:600;
+  color:var(--gray-500);cursor:pointer;transition:all .15s;
+  line-height:1.3;text-align:center;
+}
+.mode-btn:not(:last-child){border-right:1.5px solid var(--gray-200)}
+.mode-btn:hover:not(.active){background:var(--gray-50);color:var(--gray-700)}
+.mode-btn.active{
+  background:var(--bb-navy);color:var(--white);
+}
+.mode-btn.active.rec-prop{
+  background:var(--acc-g);
+}
+.mode-panel{display:none}
+.mode-panel.active{display:block}
 </style>
-</head>
+<meta id="nedeegdmhlnmboboahchfpkmdnnemapd"><meta id="dcngeagmmhegagicpcmpinaoklddcgon"></head>
 <body>
 <div class="app">
 
@@ -445,8 +469,8 @@ input[type=file]{display:none}
     <span>Simulador de Taxa Interna de Retorno</span>
   </div>
   <div class="topbar-right">
-    <span id="topbarN">Períodos: <strong>60</strong></span>
-    <span>v4.0</span>
+    <span id="topbarN">Períodos: <strong>86</strong></span>
+    <span>v4.7</span>
   </div>
 </div>
 
@@ -462,6 +486,46 @@ input[type=file]{display:none}
   <nav class="header-nav">
   </nav>
 </header>
+
+  <!-- ══ RESULTS BAR ══════════════════════════════════════ -->
+  <div id="results-bar" class="results-bar">
+    <div class="rc horizontal giro-card">
+      <div class="rc-lbl">TIR Mensal Equivalente — Fluxo por Datas</div>
+      <div class="rc-val font" id="res_tir_m">1.3028% a.m.</div>
+    </div>
+    <div class="rc horizontal highlight">
+      <div class="rc-lbl">XIRR Anual — Fluxo por Datas</div>
+      <div class="rc-val" id="res_tir_a">16.80% a.a.</div>
+    </div>
+    <div class="rc horizontal cons-card" id="card_lance_proprio" style="display:none">
+      <div class="rc-lbl">Lance com Recursos Próprios</div>
+      <div class="rc-val" id="res_lance_proprio">R$&nbsp;0,00</div>
+    </div>
+    <div class="rc horizontal summary-extra">
+      <div class="rc-lbl">Capital Total</div>
+      <div class="rc-val" id="res_capital">R$&nbsp;2.218.703,87</div>
+    </div>
+    <div class="rc horizontal summary-extra">
+      <div class="rc-lbl">Total Pago</div>
+      <div class="rc-val" id="res_total_pago">R$&nbsp;3.096.813,01</div>
+    </div>
+    <div class="rc horizontal cons-card summary-extra">
+      <div class="rc-lbl">Total Consórcio</div>
+      <div class="rc-val" id="res_cons_total">R$&nbsp;1.987.653,01</div>
+    </div>
+    <div class="rc horizontal giro-card summary-extra">
+      <div class="rc-lbl" id="res_giro_total_lbl">Total Giro (com despesas)</div>
+      <div class="rc-val" id="res_giro_total">R$&nbsp;1.109.160,00</div>
+    </div>
+    <div class="rc horizontal summary-extra" id="card_despesas" style="">
+      <div class="rc-lbl">Despesas do Giro</div>
+      <div class="rc-val" id="res_despesas">R$&nbsp;0,00</div>
+    </div>
+    <div class="rc horizontal summary-extra">
+      <div class="rc-lbl">Custo Total (acima do capital)</div>
+      <div class="rc-val" id="res_custo">R$&nbsp;878.109,14</div>
+    </div>
+  </div>
 
 <!-- ══ MAIN ═════════════════════════════════════════════ -->
 <div class="main">
@@ -480,19 +544,18 @@ input[type=file]{display:none}
       <label>Capital contratado</label>
       <div class="input-wrap input-currency">
         <span class="input-prefix">R$</span>
-        <input type="text" id="cons_capital" class="cons-inp currency-input" value="200.000,00"
-          oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'cons_capital_raw')" data-raw-id="cons_capital_raw"/>
-        <input type="hidden" id="cons_capital_raw" value="200000"/>
+        <input type="text" id="cons_capital" class="cons-inp currency-input" value="" oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'cons_capital_raw')" data-raw-id="cons_capital_raw">
+        <input type="hidden" id="cons_capital_raw" value="">
       </div>
     </div>
     <div class="field-row">
       <div class="field">
         <label>Data de início</label>
-        <input type="date" id="cons_data" value="" oninput="recalc()" class="cons-inp"/>
+        <input type="date" id="cons_data" value="" oninput="recalc()" class="cons-inp">
       </div>
       <div class="field">
         <label>Prazo (meses)</label>
-        <input type="number" id="cons_meses" value="60" min="1" max="999" oninput="recalc()" class="cons-inp"/>
+        <input type="number" id="cons_meses" value="" min="1" max="999" oninput="recalc()" class="cons-inp">
       </div>
     </div>
 
@@ -502,9 +565,8 @@ input[type=file]{display:none}
       <label>Parcela até o lance</label>
       <div class="input-wrap input-currency">
         <span class="input-prefix">R$</span>
-        <input type="text" id="cons_parc_antes" class="cons-inp currency-input" value="3.333,33"
-          oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'cons_parc_antes_raw')" data-raw-id="cons_parc_antes_raw"/>
-        <input type="hidden" id="cons_parc_antes_raw" value="3333.33"/>
+        <input type="text" id="cons_parc_antes" class="cons-inp currency-input" value="" oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'cons_parc_antes_raw')" data-raw-id="cons_parc_antes_raw">
+        <input type="hidden" id="cons_parc_antes_raw" value="">
       </div>
       <div class="field-note">Valor mensal antes do lance</div>
     </div>
@@ -512,9 +574,8 @@ input[type=file]{display:none}
       <label>Parcela após o lance</label>
       <div class="input-wrap input-currency">
         <span class="input-prefix">R$</span>
-        <input type="text" id="cons_parc_depois" class="cons-inp currency-input" value="2.500,00"
-          oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'cons_parc_depois_raw')" data-raw-id="cons_parc_depois_raw"/>
-        <input type="hidden" id="cons_parc_depois_raw" value="2500"/>
+        <input type="text" id="cons_parc_depois" class="cons-inp currency-input" value="" oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'cons_parc_depois_raw')" data-raw-id="cons_parc_depois_raw">
+        <input type="hidden" id="cons_parc_depois_raw" value="">
       </div>
       <div class="field-note">Valor mensal após o lance</div>
     </div>
@@ -525,64 +586,112 @@ input[type=file]{display:none}
       <label>Valor do lance</label>
       <div class="input-wrap input-currency">
         <span class="input-prefix">R$</span>
-        <input type="text" id="cons_lance_valor" class="cons-inp currency-input" value="60.000,00"
-          oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'cons_lance_valor_raw')" data-raw-id="cons_lance_valor_raw"/>
-        <input type="hidden" id="cons_lance_valor_raw" value="60000"/>
+        <input type="text" id="cons_lance_valor" class="cons-inp currency-input" value="" oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'cons_lance_valor_raw')" data-raw-id="cons_lance_valor_raw">
+        <input type="hidden" id="cons_lance_valor_raw" value="">
       </div>
     </div>
-    <div class="field">
-      <label>Mês de pagamento do lance (nº)</label>
-      <input type="number" id="cons_lance_mes" value="2" min="1" max="999" oninput="recalc()" class="cons-inp"/>
-      <div class="field-note">Lance incluído na parcela deste mês</div>
+      <div class="field">
+        <label>Mês de pagamento do lance (nº)</label>
+        <input type="number" id="cons_lance_mes" value="2" min="1" max="999" oninput="recalc()" class="cons-inp">
+        <div class="field-note">Lance incluído na parcela deste mês</div>
+      </div>
+      <div class="divider-section"></div>
+      <div class="field-row">
+        <div class="field">
+          <label>Índice de correção</label>
+          <select id="cons_correcao_indice" class="cons-inp" oninput="recalc()" style="width:100%;padding:9px 10px;border:1.5px solid var(--gray-200);border-radius:var(--r-sm);background:var(--white);font-family:var(--font);font-size:.9rem">
+            <option value="INCC">INCC</option>
+            <option value="IPCA">IPCA</option>
+            <option value="BEM">Bem de Referência</option>
+            <option value="NENHUM" selected>Sem correção</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Correção anual (%)</label>
+          <input type="number" id="cons_correcao_pct" value="" min="0" max="100" step="0.01" oninput="recalc()" class="cons-inp">
+        </div>
+      </div>
+      <div class="field-note">Aplicada cumulativamente nas parcelas 12, 24, 36... do consórcio.</div>
     </div>
-  </div>
 
-  <!-- CAPITAL DE GIRO -->
+  <!-- GIRO / CDC / REC. PRÓPRIOS -->
   <div class="sb-section">
     <div class="sb-title">
       <div class="sb-title-dot dot-giro"></div>
-      Capital de Giro
+      Giro, CDC ou Recursos Próprios
     </div>
 
-    <div class="field">
-      <label>Capital de giro</label>
-      <div class="input-wrap input-currency">
-        <span class="input-prefix">R$</span>
-        <input type="text" id="giro_capital" class="giro-inp currency-input" value="100.000,00"
-          oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'giro_capital_raw')" data-raw-id="giro_capital_raw"/>
-        <input type="hidden" id="giro_capital_raw" value="100000"/>
-      </div>
+    <!-- Seletor de modo -->
+    <div class="mode-selector">
+      <button class="mode-btn active" id="modeBtn_giro" onclick="setGiroMode('giro')">
+        Capital de<br>Giro / CDC
+      </button>
+      <button class="mode-btn" id="modeBtn_prop" onclick="setGiroMode('prop')">
+        Recursos<br>Próprios
+      </button>
     </div>
-    <div class="field">
-      <label>Despesas do giro (IOF, tarifas, etc.)</label>
-      <div class="input-wrap input-currency">
-        <span class="input-prefix">R$</span>
-        <input type="text" id="giro_despesas" class="giro-inp currency-input" value="0,00"
-          oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'giro_despesas_raw')" data-raw-id="giro_despesas_raw"/>
-        <input type="hidden" id="giro_despesas_raw" value="0"/>
-      </div>
-      <div class="field-note">IOF, tarifa de cadastro, seguros e outras despesas</div>
-    </div>
-    <div class="field-row">
+
+    <!-- PAINEL: Capital de Giro / CDC -->
+    <div class="mode-panel active" id="panel_giro">
       <div class="field">
-        <label>Data de início</label>
-        <input type="date" id="giro_data" value="" oninput="recalc()" class="giro-inp"/>
+        <label>Capital de giro</label>
+        <div class="input-wrap input-currency">
+          <span class="input-prefix">R$</span>
+          <input type="text" id="giro_capital" class="giro-inp currency-input" value="" oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'giro_capital_raw')" data-raw-id="giro_capital_raw">
+          <input type="hidden" id="giro_capital_raw" value="">
+        </div>
       </div>
       <div class="field">
-        <label>Prazo (meses)</label>
-        <input type="number" id="giro_meses" value="24" min="1" max="999" oninput="recalc()" class="giro-inp"/>
+        <label>Despesas do giro (IOF, tarifas, etc.)</label>
+        <div class="input-wrap input-currency">
+          <span class="input-prefix">R$</span>
+          <input type="text" id="giro_despesas" class="giro-inp currency-input" value="" oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'giro_despesas_raw')" data-raw-id="giro_despesas_raw">
+          <input type="hidden" id="giro_despesas_raw" value="">
+        </div>
+        <div class="field-note">IOF, tarifa de cadastro, seguros e outras despesas</div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Data de início</label>
+          <input type="date" id="giro_data" value="" oninput="recalc()" class="giro-inp">
+        </div>
+        <div class="field">
+          <label>Prazo (meses)</label>
+          <input type="number" id="giro_meses" value="" min="1" max="999" oninput="recalc()" class="giro-inp">
+        </div>
+      </div>
+      <div class="field">
+        <label>Parcela mensal padrão</label>
+        <div class="input-wrap input-currency">
+          <span class="input-prefix">R$</span>
+          <input type="text" id="giro_parc" class="giro-inp currency-input" value="" oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'giro_parc_raw')" data-raw-id="giro_parc_raw">
+          <input type="hidden" id="giro_parc_raw" value="">
+        </div>
+        <div class="field-note">Edite célula a célula no fluxo, ou importe via PDF/texto</div>
       </div>
     </div>
-    <div class="field">
-      <label>Parcela mensal padrão</label>
-      <div class="input-wrap input-currency">
-        <span class="input-prefix">R$</span>
-        <input type="text" id="giro_parc" class="giro-inp currency-input" value="4.666,67"
-          oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'giro_parc_raw')" data-raw-id="giro_parc_raw"/>
-        <input type="hidden" id="giro_parc_raw" value="4666.67"/>
+
+    <!-- PAINEL: Recursos Próprios -->
+    <div class="mode-panel" id="panel_prop">
+      <div class="field">
+        <label>Valor do lance (recursos próprios)</label>
+        <div class="input-wrap input-currency">
+          <span class="input-prefix">R$</span>
+          <input type="text" id="prop_lance_valor" class="giro-inp currency-input" value="" oninput="onCurrencyInput(this)" onblur="onCurrencyBlur(this,'prop_lance_valor_raw')" data-raw-id="prop_lance_valor_raw">
+          <input type="hidden" id="prop_lance_valor_raw" value="">
+        </div>
+        <div class="field-note">Valor que será desembolsado como lance com recursos próprios</div>
       </div>
-      <div class="field-note">Edite célula a célula no fluxo, ou importe via PDF/texto</div>
+      <div class="field">
+        <label>Mês de pagamento do lance (nº)</label>
+        <input type="number" id="prop_lance_mes" value="" min="1" max="999" oninput="recalc()" class="giro-inp">
+        <div class="field-note">Lance lançado na coluna no mês indicado; demais meses zerados</div>
+      </div>
+      <div style="margin-top:10px;padding:10px 12px;background:var(--acc-g-bg);border:1px solid var(--acc-g-bdr);border-radius:var(--r-sm);font-size:.76rem;color:var(--acc-g);line-height:1.6">
+        <strong>Recursos Próprios:</strong> apenas o lance aparece na coluna no mês informado. Não há parcelas mensais — o capital desembolsado é registrado como saída única na TIR.
+      </div>
     </div>
+
   </div>
 
 </aside>
@@ -594,56 +703,26 @@ input[type=file]{display:none}
     <div class="toolbar-sep"></div>
 
     <button class="btn btn-cons btn-sm" onclick="openConsImport('text')" title="Importar dados do consórcio via texto">
-      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2zm0 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3zm2 8h6a.5.5 0 0 0 0-1H5a.5.5 0 0 0 0 1zm0-2h6a.5.5 0 0 0 0-1H5a.5.5 0 0 0 0 1zm0-2h6a.5.5 0 0 0 0-1H5a.5.5 0 0 0 0 1z"/></svg>
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2zm0 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3zm2 8h6a.5.5 0 0 0 0-1H5a.5.5 0 0 0 0 1zm0-2h6a.5.5 0 0 0 0-1H5a.5.5 0 0 0 0 1zm0-2h6a.5.5 0 0 0 0-1H5a.5.5 0 0 0 0 1z"></path></svg>
       Ler Cons.
     </button>
-    <div class="toolbar-sep"></div>
-    <button class="btn btn-giro btn-sm" onclick="openGiroImport('text')" title="Importar parcelas do giro via texto">
-      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2zm0 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3zm2 8h6a.5.5 0 0 0 0-1H5a.5.5 0 0 0 0 1zm0-2h6a.5.5 0 0 0 0-1H5a.5.5 0 0 0 0 1z"/></svg>
-      Texto Giro
-    </button>
+    <div id="toolbar_giro_btns" style="display: flex; align-items: center; gap: 8px;">
+      <div class="toolbar-sep"></div>
+      <button class="btn btn-giro btn-sm" onclick="openGiroImport('text')" title="Importar parcelas do giro via texto">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2zm0 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3zm2 8h6a.5.5 0 0 0 0-1H5a.5.5 0 0 0 0 1zm0-2h6a.5.5 0 0 0 0-1H5a.5.5 0 0 0 0 1z"></path></svg>
+        Texto Giro
+      </button>
+      <button class="btn btn-sm" onclick="clearGiroData()" title="Zerar todos os dados e parcelas do giro" style="background:#fff;border-color:#B91C1C;color:#B91C1C">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M5.5 5.5a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"></path><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1 0-2H6a2 2 0 0 1 4 0h3.5a1 1 0 0 1 1 1zM4 4v9a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4H4zM7 2h2a1 1 0 0 0-2 0z"></path></svg>
+        Zerar Giro
+      </button>
+    </div>
 
     <div class="toolbar-sep"></div>
     <button class="btn btn-yellow btn-sm ml-auto" onclick="openReportModal()">
-      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"></path><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"></path></svg>
       Exportar Relatório
     </button>
-  </div>
-
-  <!-- ══ RESULTS BAR ══════════════════════════════════════ -->
-  <div id="results-bar" class="results-bar">
-    <div class="rc horizontal giro-card">
-      <div class="rc-lbl">TIR Mensal — Combinado</div>
-      <div class="rc-val font" id="res_tir_m">—</div>
-    </div>
-    <div class="rc horizontal highlight">
-      <div class="rc-lbl">TIR Anual — Combinado</div>
-      <div class="rc-val" id="res_tir_a">—</div>
-    </div>
-    <div class="rc horizontal">
-      <div class="rc-lbl">Capital Total</div>
-      <div class="rc-val" id="res_capital">—</div>
-    </div>
-    <div class="rc horizontal">
-      <div class="rc-lbl">Total Pago</div>
-      <div class="rc-val" id="res_total_pago">—</div>
-    </div>
-    <div class="rc horizontal cons-card">
-      <div class="rc-lbl">Total Consórcio</div>
-      <div class="rc-val" id="res_cons_total">—</div>
-    </div>
-    <div class="rc horizontal giro-card">
-      <div class="rc-lbl">Total Giro (com despesas)</div>
-      <div class="rc-val" id="res_giro_total">—</div>
-    </div>
-    <div class="rc horizontal">
-      <div class="rc-lbl">Despesas do Giro</div>
-      <div class="rc-val" id="res_despesas">—</div>
-    </div>
-    <div class="rc horizontal">
-      <div class="rc-lbl">Custo Total (acima do capital)</div>
-      <div class="rc-val" id="res_custo">—</div>
-    </div>
   </div>
 
   <div class="table-wrap">
@@ -652,7 +731,7 @@ input[type=file]{display:none}
         <tr>
           <th class="th-group th-period" colspan="2">Período</th>
           <th class="th-group th-cons" colspan="2">Consórcio</th>
-          <th class="th-group th-giro" colspan="2">Capital de Giro</th>
+          <th class="th-group th-giro" colspan="2">Giro, CDC ou Recursos Próprios</th>
           <th class="th-group th-comb" colspan="1">Combinado</th>
         </tr>
         <tr>
@@ -665,7 +744,615 @@ input[type=file]{display:none}
           <th class="sub comb-h">Total (R$)</th>
         </tr>
       </thead>
-      <tbody id="flow-body"></tbody>
+      <tbody id="flow-body"><tr>
+      <td class="period-c">1</td>
+      <td class="period-c">01/2027</td>
+      <td class="cons-c editable" id="cc_0"><input type="text" data-idx="0" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_0" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_0"><input type="text" data-idx="0" data-type="giro"></td>
+      <td class="exp-c right" id="ge_0">—</td>
+      <td class="comb-c right" id="ct_0">41.598,24</td></tr><tr class="lance-row">
+      <td class="period-c">2</td>
+      <td class="period-c">02/2027</td>
+      <td class="cons-c editable" id="cc_1"><input type="text" data-idx="1" data-type="cons"></td>
+      <td class="cons-c" id="cl_1" style="text-align: right; padding: 7px 11px; color: rgb(139, 104, 0); font-weight: 700;">688.563,27</td>
+      <td class="giro-c editable giro-inp" id="gc_1"><input type="text" data-idx="1" data-type="giro"></td>
+      <td class="exp-c right" id="ge_1">—</td>
+      <td class="comb-c right" id="ct_1">722.060,77</td></tr><tr>
+      <td class="period-c">3</td>
+      <td class="period-c">03/2027</td>
+      <td class="cons-c editable" id="cc_2"><input type="text" data-idx="2" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_2" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_2"><input type="text" data-idx="2" data-type="giro"></td>
+      <td class="exp-c right" id="ge_2">—</td>
+      <td class="comb-c right" id="ct_2">33.497,50</td></tr><tr>
+      <td class="period-c">4</td>
+      <td class="period-c">04/2027</td>
+      <td class="cons-c editable" id="cc_3"><input type="text" data-idx="3" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_3" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_3"><input type="text" data-idx="3" data-type="giro"></td>
+      <td class="exp-c right" id="ge_3">—</td>
+      <td class="comb-c right" id="ct_3">33.497,50</td></tr><tr>
+      <td class="period-c">5</td>
+      <td class="period-c">05/2027</td>
+      <td class="cons-c editable" id="cc_4"><input type="text" data-idx="4" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_4" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_4"><input type="text" data-idx="4" data-type="giro"></td>
+      <td class="exp-c right" id="ge_4">—</td>
+      <td class="comb-c right" id="ct_4">33.497,50</td></tr><tr>
+      <td class="period-c">6</td>
+      <td class="period-c">06/2027</td>
+      <td class="cons-c editable" id="cc_5"><input type="text" data-idx="5" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_5" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_5"><input type="text" data-idx="5" data-type="giro"></td>
+      <td class="exp-c right" id="ge_5">—</td>
+      <td class="comb-c right" id="ct_5">33.497,50</td></tr><tr>
+      <td class="period-c">7</td>
+      <td class="period-c">07/2027</td>
+      <td class="cons-c editable" id="cc_6"><input type="text" data-idx="6" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_6" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_6"><input type="text" data-idx="6" data-type="giro"></td>
+      <td class="exp-c right" id="ge_6">—</td>
+      <td class="comb-c right" id="ct_6">33.497,50</td></tr><tr>
+      <td class="period-c">8</td>
+      <td class="period-c">08/2027</td>
+      <td class="cons-c editable" id="cc_7"><input type="text" data-idx="7" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_7" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_7"><input type="text" data-idx="7" data-type="giro"></td>
+      <td class="exp-c right" id="ge_7">—</td>
+      <td class="comb-c right" id="ct_7">33.497,50</td></tr><tr>
+      <td class="period-c">9</td>
+      <td class="period-c">09/2027</td>
+      <td class="cons-c editable" id="cc_8"><input type="text" data-idx="8" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_8" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_8"><input type="text" data-idx="8" data-type="giro"></td>
+      <td class="exp-c right" id="ge_8">—</td>
+      <td class="comb-c right" id="ct_8">33.497,50</td></tr><tr>
+      <td class="period-c">10</td>
+      <td class="period-c">10/2027</td>
+      <td class="cons-c editable" id="cc_9"><input type="text" data-idx="9" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_9" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_9"><input type="text" data-idx="9" data-type="giro"></td>
+      <td class="exp-c right" id="ge_9">—</td>
+      <td class="comb-c right" id="ct_9">33.497,50</td></tr><tr>
+      <td class="period-c">11</td>
+      <td class="period-c">11/2027</td>
+      <td class="cons-c editable" id="cc_10"><input type="text" data-idx="10" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_10" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_10"><input type="text" data-idx="10" data-type="giro"></td>
+      <td class="exp-c right" id="ge_10">—</td>
+      <td class="comb-c right" id="ct_10">33.497,50</td></tr><tr>
+      <td class="period-c">12</td>
+      <td class="period-c">12/2027</td>
+      <td class="cons-c editable" id="cc_11"><input type="text" data-idx="11" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_11" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_11"><input type="text" data-idx="11" data-type="giro"></td>
+      <td class="exp-c right" id="ge_11">—</td>
+      <td class="comb-c right" id="ct_11">33.497,50</td></tr><tr>
+      <td class="period-c">13</td>
+      <td class="period-c">01/2028</td>
+      <td class="cons-c editable" id="cc_12"><input type="text" data-idx="12" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_12" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_12"><input type="text" data-idx="12" data-type="giro"></td>
+      <td class="exp-c right" id="ge_12">—</td>
+      <td class="comb-c right" id="ct_12">33.497,50</td></tr><tr>
+      <td class="period-c">14</td>
+      <td class="period-c">02/2028</td>
+      <td class="cons-c editable" id="cc_13"><input type="text" data-idx="13" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_13" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_13"><input type="text" data-idx="13" data-type="giro"></td>
+      <td class="exp-c right" id="ge_13">—</td>
+      <td class="comb-c right" id="ct_13">33.497,50</td></tr><tr>
+      <td class="period-c">15</td>
+      <td class="period-c">03/2028</td>
+      <td class="cons-c editable" id="cc_14"><input type="text" data-idx="14" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_14" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_14"><input type="text" data-idx="14" data-type="giro"></td>
+      <td class="exp-c right" id="ge_14">—</td>
+      <td class="comb-c right" id="ct_14">33.497,50</td></tr><tr>
+      <td class="period-c">16</td>
+      <td class="period-c">04/2028</td>
+      <td class="cons-c editable" id="cc_15"><input type="text" data-idx="15" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_15" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_15"><input type="text" data-idx="15" data-type="giro"></td>
+      <td class="exp-c right" id="ge_15">—</td>
+      <td class="comb-c right" id="ct_15">33.497,50</td></tr><tr>
+      <td class="period-c">17</td>
+      <td class="period-c">05/2028</td>
+      <td class="cons-c editable" id="cc_16"><input type="text" data-idx="16" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_16" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_16"><input type="text" data-idx="16" data-type="giro"></td>
+      <td class="exp-c right" id="ge_16">—</td>
+      <td class="comb-c right" id="ct_16">33.497,50</td></tr><tr>
+      <td class="period-c">18</td>
+      <td class="period-c">06/2028</td>
+      <td class="cons-c editable" id="cc_17"><input type="text" data-idx="17" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_17" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_17"><input type="text" data-idx="17" data-type="giro"></td>
+      <td class="exp-c right" id="ge_17">—</td>
+      <td class="comb-c right" id="ct_17">33.497,50</td></tr><tr>
+      <td class="period-c">19</td>
+      <td class="period-c">07/2028</td>
+      <td class="cons-c editable" id="cc_18"><input type="text" data-idx="18" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_18" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_18"><input type="text" data-idx="18" data-type="giro"></td>
+      <td class="exp-c right" id="ge_18">—</td>
+      <td class="comb-c right" id="ct_18">33.497,50</td></tr><tr>
+      <td class="period-c">20</td>
+      <td class="period-c">08/2028</td>
+      <td class="cons-c editable" id="cc_19"><input type="text" data-idx="19" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_19" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_19"><input type="text" data-idx="19" data-type="giro"></td>
+      <td class="exp-c right" id="ge_19">—</td>
+      <td class="comb-c right" id="ct_19">33.497,50</td></tr><tr>
+      <td class="period-c">21</td>
+      <td class="period-c">09/2028</td>
+      <td class="cons-c editable" id="cc_20"><input type="text" data-idx="20" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_20" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_20"><input type="text" data-idx="20" data-type="giro"></td>
+      <td class="exp-c right" id="ge_20">—</td>
+      <td class="comb-c right" id="ct_20">33.497,50</td></tr><tr>
+      <td class="period-c">22</td>
+      <td class="period-c">10/2028</td>
+      <td class="cons-c editable" id="cc_21"><input type="text" data-idx="21" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_21" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_21"><input type="text" data-idx="21" data-type="giro"></td>
+      <td class="exp-c right" id="ge_21">—</td>
+      <td class="comb-c right" id="ct_21">33.497,50</td></tr><tr>
+      <td class="period-c">23</td>
+      <td class="period-c">11/2028</td>
+      <td class="cons-c editable" id="cc_22"><input type="text" data-idx="22" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_22" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_22"><input type="text" data-idx="22" data-type="giro"></td>
+      <td class="exp-c right" id="ge_22">—</td>
+      <td class="comb-c right" id="ct_22">33.497,50</td></tr><tr>
+      <td class="period-c">24</td>
+      <td class="period-c">12/2028</td>
+      <td class="cons-c editable" id="cc_23"><input type="text" data-idx="23" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_23" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_23"><input type="text" data-idx="23" data-type="giro"></td>
+      <td class="exp-c right" id="ge_23">—</td>
+      <td class="comb-c right" id="ct_23">33.497,50</td></tr><tr>
+      <td class="period-c">25</td>
+      <td class="period-c">01/2029</td>
+      <td class="cons-c editable" id="cc_24"><input type="text" data-idx="24" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_24" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_24"><input type="text" data-idx="24" data-type="giro"></td>
+      <td class="exp-c right" id="ge_24">—</td>
+      <td class="comb-c right" id="ct_24">33.497,50</td></tr><tr>
+      <td class="period-c">26</td>
+      <td class="period-c">02/2029</td>
+      <td class="cons-c editable" id="cc_25"><input type="text" data-idx="25" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_25" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_25"><input type="text" data-idx="25" data-type="giro"></td>
+      <td class="exp-c right" id="ge_25">—</td>
+      <td class="comb-c right" id="ct_25">33.497,50</td></tr><tr>
+      <td class="period-c">27</td>
+      <td class="period-c">03/2029</td>
+      <td class="cons-c editable" id="cc_26"><input type="text" data-idx="26" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_26" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_26"><input type="text" data-idx="26" data-type="giro"></td>
+      <td class="exp-c right" id="ge_26">—</td>
+      <td class="comb-c right" id="ct_26">33.497,50</td></tr><tr>
+      <td class="period-c">28</td>
+      <td class="period-c">04/2029</td>
+      <td class="cons-c editable" id="cc_27"><input type="text" data-idx="27" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_27" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_27"><input type="text" data-idx="27" data-type="giro"></td>
+      <td class="exp-c right" id="ge_27">—</td>
+      <td class="comb-c right" id="ct_27">33.497,50</td></tr><tr>
+      <td class="period-c">29</td>
+      <td class="period-c">05/2029</td>
+      <td class="cons-c editable" id="cc_28"><input type="text" data-idx="28" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_28" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_28"><input type="text" data-idx="28" data-type="giro"></td>
+      <td class="exp-c right" id="ge_28">—</td>
+      <td class="comb-c right" id="ct_28">33.497,50</td></tr><tr>
+      <td class="period-c">30</td>
+      <td class="period-c">06/2029</td>
+      <td class="cons-c editable" id="cc_29"><input type="text" data-idx="29" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_29" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_29"><input type="text" data-idx="29" data-type="giro"></td>
+      <td class="exp-c right" id="ge_29">—</td>
+      <td class="comb-c right" id="ct_29">33.497,50</td></tr><tr>
+      <td class="period-c">31</td>
+      <td class="period-c">07/2029</td>
+      <td class="cons-c editable" id="cc_30"><input type="text" data-idx="30" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_30" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_30"><input type="text" data-idx="30" data-type="giro"></td>
+      <td class="exp-c right" id="ge_30">—</td>
+      <td class="comb-c right" id="ct_30">33.497,50</td></tr><tr>
+      <td class="period-c">32</td>
+      <td class="period-c">08/2029</td>
+      <td class="cons-c editable" id="cc_31"><input type="text" data-idx="31" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_31" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_31"><input type="text" data-idx="31" data-type="giro"></td>
+      <td class="exp-c right" id="ge_31">—</td>
+      <td class="comb-c right" id="ct_31">33.497,50</td></tr><tr>
+      <td class="period-c">33</td>
+      <td class="period-c">09/2029</td>
+      <td class="cons-c editable" id="cc_32"><input type="text" data-idx="32" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_32" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_32"><input type="text" data-idx="32" data-type="giro"></td>
+      <td class="exp-c right" id="ge_32">—</td>
+      <td class="comb-c right" id="ct_32">33.497,50</td></tr><tr>
+      <td class="period-c">34</td>
+      <td class="period-c">10/2029</td>
+      <td class="cons-c editable" id="cc_33"><input type="text" data-idx="33" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_33" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_33"><input type="text" data-idx="33" data-type="giro"></td>
+      <td class="exp-c right" id="ge_33">—</td>
+      <td class="comb-c right" id="ct_33">33.497,50</td></tr><tr>
+      <td class="period-c">35</td>
+      <td class="period-c">11/2029</td>
+      <td class="cons-c editable" id="cc_34"><input type="text" data-idx="34" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_34" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_34"><input type="text" data-idx="34" data-type="giro"></td>
+      <td class="exp-c right" id="ge_34">—</td>
+      <td class="comb-c right" id="ct_34">33.497,50</td></tr><tr>
+      <td class="period-c">36</td>
+      <td class="period-c">12/2029</td>
+      <td class="cons-c editable" id="cc_35"><input type="text" data-idx="35" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_35" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_35"><input type="text" data-idx="35" data-type="giro"></td>
+      <td class="exp-c right" id="ge_35">—</td>
+      <td class="comb-c right" id="ct_35">33.497,50</td></tr><tr>
+      <td class="period-c">37</td>
+      <td class="period-c">01/2030</td>
+      <td class="cons-c editable" id="cc_36"><input type="text" data-idx="36" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_36" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_36"><input type="text" data-idx="36" data-type="giro"></td>
+      <td class="exp-c right" id="ge_36">—</td>
+      <td class="comb-c right" id="ct_36">33.497,50</td></tr><tr>
+      <td class="period-c">38</td>
+      <td class="period-c">02/2030</td>
+      <td class="cons-c editable" id="cc_37"><input type="text" data-idx="37" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_37" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_37"><input type="text" data-idx="37" data-type="giro"></td>
+      <td class="exp-c right" id="ge_37">—</td>
+      <td class="comb-c right" id="ct_37">33.497,50</td></tr><tr>
+      <td class="period-c">39</td>
+      <td class="period-c">03/2030</td>
+      <td class="cons-c editable" id="cc_38"><input type="text" data-idx="38" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_38" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_38"><input type="text" data-idx="38" data-type="giro"></td>
+      <td class="exp-c right" id="ge_38">—</td>
+      <td class="comb-c right" id="ct_38">33.497,50</td></tr><tr>
+      <td class="period-c">40</td>
+      <td class="period-c">04/2030</td>
+      <td class="cons-c editable" id="cc_39"><input type="text" data-idx="39" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_39" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_39"><input type="text" data-idx="39" data-type="giro"></td>
+      <td class="exp-c right" id="ge_39">—</td>
+      <td class="comb-c right" id="ct_39">33.497,50</td></tr><tr>
+      <td class="period-c">41</td>
+      <td class="period-c">05/2030</td>
+      <td class="cons-c editable" id="cc_40"><input type="text" data-idx="40" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_40" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_40"><input type="text" data-idx="40" data-type="giro"></td>
+      <td class="exp-c right" id="ge_40">—</td>
+      <td class="comb-c right" id="ct_40">33.497,50</td></tr><tr>
+      <td class="period-c">42</td>
+      <td class="period-c">06/2030</td>
+      <td class="cons-c editable" id="cc_41"><input type="text" data-idx="41" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_41" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_41"><input type="text" data-idx="41" data-type="giro"></td>
+      <td class="exp-c right" id="ge_41">—</td>
+      <td class="comb-c right" id="ct_41">33.497,50</td></tr><tr>
+      <td class="period-c">43</td>
+      <td class="period-c">07/2030</td>
+      <td class="cons-c editable" id="cc_42"><input type="text" data-idx="42" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_42" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_42"><input type="text" data-idx="42" data-type="giro"></td>
+      <td class="exp-c right" id="ge_42">—</td>
+      <td class="comb-c right" id="ct_42">33.497,50</td></tr><tr>
+      <td class="period-c">44</td>
+      <td class="period-c">08/2030</td>
+      <td class="cons-c editable" id="cc_43"><input type="text" data-idx="43" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_43" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_43"><input type="text" data-idx="43" data-type="giro"></td>
+      <td class="exp-c right" id="ge_43">—</td>
+      <td class="comb-c right" id="ct_43">33.497,50</td></tr><tr>
+      <td class="period-c">45</td>
+      <td class="period-c">09/2030</td>
+      <td class="cons-c editable" id="cc_44"><input type="text" data-idx="44" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_44" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_44"><input type="text" data-idx="44" data-type="giro"></td>
+      <td class="exp-c right" id="ge_44">—</td>
+      <td class="comb-c right" id="ct_44">33.497,50</td></tr><tr>
+      <td class="period-c">46</td>
+      <td class="period-c">10/2030</td>
+      <td class="cons-c editable" id="cc_45"><input type="text" data-idx="45" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_45" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_45"><input type="text" data-idx="45" data-type="giro"></td>
+      <td class="exp-c right" id="ge_45">—</td>
+      <td class="comb-c right" id="ct_45">33.497,50</td></tr><tr>
+      <td class="period-c">47</td>
+      <td class="period-c">11/2030</td>
+      <td class="cons-c editable" id="cc_46"><input type="text" data-idx="46" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_46" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_46"><input type="text" data-idx="46" data-type="giro"></td>
+      <td class="exp-c right" id="ge_46">—</td>
+      <td class="comb-c right" id="ct_46">33.497,50</td></tr><tr>
+      <td class="period-c">48</td>
+      <td class="period-c">12/2030</td>
+      <td class="cons-c editable" id="cc_47"><input type="text" data-idx="47" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_47" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_47"><input type="text" data-idx="47" data-type="giro"></td>
+      <td class="exp-c right" id="ge_47">—</td>
+      <td class="comb-c right" id="ct_47">33.497,50</td></tr><tr>
+      <td class="period-c">49</td>
+      <td class="period-c">01/2031</td>
+      <td class="cons-c editable" id="cc_48"><input type="text" data-idx="48" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_48" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_48"><input type="text" data-idx="48" data-type="giro"></td>
+      <td class="exp-c right" id="ge_48">—</td>
+      <td class="comb-c right" id="ct_48">33.497,50</td></tr><tr>
+      <td class="period-c">50</td>
+      <td class="period-c">02/2031</td>
+      <td class="cons-c editable" id="cc_49"><input type="text" data-idx="49" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_49" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_49"><input type="text" data-idx="49" data-type="giro"></td>
+      <td class="exp-c right" id="ge_49">—</td>
+      <td class="comb-c right" id="ct_49">33.497,50</td></tr><tr>
+      <td class="period-c">51</td>
+      <td class="period-c">03/2031</td>
+      <td class="cons-c editable" id="cc_50"><input type="text" data-idx="50" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_50" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_50"><input type="text" data-idx="50" data-type="giro"></td>
+      <td class="exp-c right" id="ge_50">—</td>
+      <td class="comb-c right" id="ct_50">33.497,50</td></tr><tr>
+      <td class="period-c">52</td>
+      <td class="period-c">04/2031</td>
+      <td class="cons-c editable" id="cc_51"><input type="text" data-idx="51" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_51" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_51"><input type="text" data-idx="51" data-type="giro"></td>
+      <td class="exp-c right" id="ge_51">—</td>
+      <td class="comb-c right" id="ct_51">33.497,50</td></tr><tr>
+      <td class="period-c">53</td>
+      <td class="period-c">05/2031</td>
+      <td class="cons-c editable" id="cc_52"><input type="text" data-idx="52" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_52" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_52"><input type="text" data-idx="52" data-type="giro"></td>
+      <td class="exp-c right" id="ge_52">—</td>
+      <td class="comb-c right" id="ct_52">33.497,50</td></tr><tr>
+      <td class="period-c">54</td>
+      <td class="period-c">06/2031</td>
+      <td class="cons-c editable" id="cc_53"><input type="text" data-idx="53" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_53" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_53"><input type="text" data-idx="53" data-type="giro"></td>
+      <td class="exp-c right" id="ge_53">—</td>
+      <td class="comb-c right" id="ct_53">33.497,50</td></tr><tr>
+      <td class="period-c">55</td>
+      <td class="period-c">07/2031</td>
+      <td class="cons-c editable" id="cc_54"><input type="text" data-idx="54" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_54" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_54"><input type="text" data-idx="54" data-type="giro"></td>
+      <td class="exp-c right" id="ge_54">—</td>
+      <td class="comb-c right" id="ct_54">33.497,50</td></tr><tr>
+      <td class="period-c">56</td>
+      <td class="period-c">08/2031</td>
+      <td class="cons-c editable" id="cc_55"><input type="text" data-idx="55" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_55" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_55"><input type="text" data-idx="55" data-type="giro"></td>
+      <td class="exp-c right" id="ge_55">—</td>
+      <td class="comb-c right" id="ct_55">33.497,50</td></tr><tr>
+      <td class="period-c">57</td>
+      <td class="period-c">09/2031</td>
+      <td class="cons-c editable" id="cc_56"><input type="text" data-idx="56" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_56" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_56"><input type="text" data-idx="56" data-type="giro"></td>
+      <td class="exp-c right" id="ge_56">—</td>
+      <td class="comb-c right" id="ct_56">33.497,50</td></tr><tr>
+      <td class="period-c">58</td>
+      <td class="period-c">10/2031</td>
+      <td class="cons-c editable" id="cc_57"><input type="text" data-idx="57" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_57" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_57"><input type="text" data-idx="57" data-type="giro"></td>
+      <td class="exp-c right" id="ge_57">—</td>
+      <td class="comb-c right" id="ct_57">33.497,50</td></tr><tr>
+      <td class="period-c">59</td>
+      <td class="period-c">11/2031</td>
+      <td class="cons-c editable" id="cc_58"><input type="text" data-idx="58" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_58" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_58"><input type="text" data-idx="58" data-type="giro"></td>
+      <td class="exp-c right" id="ge_58">—</td>
+      <td class="comb-c right" id="ct_58">33.497,50</td></tr><tr>
+      <td class="period-c">60</td>
+      <td class="period-c">12/2031</td>
+      <td class="cons-c editable" id="cc_59"><input type="text" data-idx="59" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_59" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_59"><input type="text" data-idx="59" data-type="giro"></td>
+      <td class="exp-c right" id="ge_59">—</td>
+      <td class="comb-c right" id="ct_59">33.497,50</td></tr><tr>
+      <td class="period-c">61</td>
+      <td class="period-c">01/2032</td>
+      <td class="cons-c editable" id="cc_60"><input type="text" data-idx="60" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_60" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_60"><input type="text" data-idx="60" data-type="giro"></td>
+      <td class="exp-c right" id="ge_60">—</td>
+      <td class="comb-c right" id="ct_60">15.011,50</td></tr><tr>
+      <td class="period-c">62</td>
+      <td class="period-c">02/2032</td>
+      <td class="cons-c editable" id="cc_61"><input type="text" data-idx="61" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_61" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_61"><input type="text" data-idx="61" data-type="giro"></td>
+      <td class="exp-c right" id="ge_61">—</td>
+      <td class="comb-c right" id="ct_61">15.011,50</td></tr><tr>
+      <td class="period-c">63</td>
+      <td class="period-c">03/2032</td>
+      <td class="cons-c editable" id="cc_62"><input type="text" data-idx="62" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_62" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_62"><input type="text" data-idx="62" data-type="giro"></td>
+      <td class="exp-c right" id="ge_62">—</td>
+      <td class="comb-c right" id="ct_62">15.011,50</td></tr><tr>
+      <td class="period-c">64</td>
+      <td class="period-c">04/2032</td>
+      <td class="cons-c editable" id="cc_63"><input type="text" data-idx="63" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_63" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_63"><input type="text" data-idx="63" data-type="giro"></td>
+      <td class="exp-c right" id="ge_63">—</td>
+      <td class="comb-c right" id="ct_63">15.011,50</td></tr><tr>
+      <td class="period-c">65</td>
+      <td class="period-c">05/2032</td>
+      <td class="cons-c editable" id="cc_64"><input type="text" data-idx="64" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_64" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_64"><input type="text" data-idx="64" data-type="giro"></td>
+      <td class="exp-c right" id="ge_64">—</td>
+      <td class="comb-c right" id="ct_64">15.011,50</td></tr><tr>
+      <td class="period-c">66</td>
+      <td class="period-c">06/2032</td>
+      <td class="cons-c editable" id="cc_65"><input type="text" data-idx="65" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_65" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_65"><input type="text" data-idx="65" data-type="giro"></td>
+      <td class="exp-c right" id="ge_65">—</td>
+      <td class="comb-c right" id="ct_65">15.011,50</td></tr><tr>
+      <td class="period-c">67</td>
+      <td class="period-c">07/2032</td>
+      <td class="cons-c editable" id="cc_66"><input type="text" data-idx="66" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_66" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_66"><input type="text" data-idx="66" data-type="giro"></td>
+      <td class="exp-c right" id="ge_66">—</td>
+      <td class="comb-c right" id="ct_66">15.011,50</td></tr><tr>
+      <td class="period-c">68</td>
+      <td class="period-c">08/2032</td>
+      <td class="cons-c editable" id="cc_67"><input type="text" data-idx="67" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_67" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_67"><input type="text" data-idx="67" data-type="giro"></td>
+      <td class="exp-c right" id="ge_67">—</td>
+      <td class="comb-c right" id="ct_67">15.011,50</td></tr><tr>
+      <td class="period-c">69</td>
+      <td class="period-c">09/2032</td>
+      <td class="cons-c editable" id="cc_68"><input type="text" data-idx="68" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_68" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_68"><input type="text" data-idx="68" data-type="giro"></td>
+      <td class="exp-c right" id="ge_68">—</td>
+      <td class="comb-c right" id="ct_68">15.011,50</td></tr><tr>
+      <td class="period-c">70</td>
+      <td class="period-c">10/2032</td>
+      <td class="cons-c editable" id="cc_69"><input type="text" data-idx="69" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_69" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_69"><input type="text" data-idx="69" data-type="giro"></td>
+      <td class="exp-c right" id="ge_69">—</td>
+      <td class="comb-c right" id="ct_69">15.011,50</td></tr><tr>
+      <td class="period-c">71</td>
+      <td class="period-c">11/2032</td>
+      <td class="cons-c editable" id="cc_70"><input type="text" data-idx="70" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_70" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_70"><input type="text" data-idx="70" data-type="giro"></td>
+      <td class="exp-c right" id="ge_70">—</td>
+      <td class="comb-c right" id="ct_70">15.011,50</td></tr><tr>
+      <td class="period-c">72</td>
+      <td class="period-c">12/2032</td>
+      <td class="cons-c editable" id="cc_71"><input type="text" data-idx="71" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_71" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_71"><input type="text" data-idx="71" data-type="giro"></td>
+      <td class="exp-c right" id="ge_71">—</td>
+      <td class="comb-c right" id="ct_71">15.011,50</td></tr><tr>
+      <td class="period-c">73</td>
+      <td class="period-c">01/2033</td>
+      <td class="cons-c editable" id="cc_72"><input type="text" data-idx="72" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_72" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_72"><input type="text" data-idx="72" data-type="giro"></td>
+      <td class="exp-c right" id="ge_72">—</td>
+      <td class="comb-c right" id="ct_72">15.011,50</td></tr><tr>
+      <td class="period-c">74</td>
+      <td class="period-c">02/2033</td>
+      <td class="cons-c editable" id="cc_73"><input type="text" data-idx="73" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_73" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_73"><input type="text" data-idx="73" data-type="giro"></td>
+      <td class="exp-c right" id="ge_73">—</td>
+      <td class="comb-c right" id="ct_73">15.011,50</td></tr><tr>
+      <td class="period-c">75</td>
+      <td class="period-c">03/2033</td>
+      <td class="cons-c editable" id="cc_74"><input type="text" data-idx="74" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_74" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_74"><input type="text" data-idx="74" data-type="giro"></td>
+      <td class="exp-c right" id="ge_74">—</td>
+      <td class="comb-c right" id="ct_74">15.011,50</td></tr><tr>
+      <td class="period-c">76</td>
+      <td class="period-c">04/2033</td>
+      <td class="cons-c editable" id="cc_75"><input type="text" data-idx="75" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_75" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_75"><input type="text" data-idx="75" data-type="giro"></td>
+      <td class="exp-c right" id="ge_75">—</td>
+      <td class="comb-c right" id="ct_75">15.011,50</td></tr><tr>
+      <td class="period-c">77</td>
+      <td class="period-c">05/2033</td>
+      <td class="cons-c editable" id="cc_76"><input type="text" data-idx="76" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_76" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_76"><input type="text" data-idx="76" data-type="giro"></td>
+      <td class="exp-c right" id="ge_76">—</td>
+      <td class="comb-c right" id="ct_76">15.011,50</td></tr><tr>
+      <td class="period-c">78</td>
+      <td class="period-c">06/2033</td>
+      <td class="cons-c editable" id="cc_77"><input type="text" data-idx="77" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_77" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_77"><input type="text" data-idx="77" data-type="giro"></td>
+      <td class="exp-c right" id="ge_77">—</td>
+      <td class="comb-c right" id="ct_77">15.011,50</td></tr><tr>
+      <td class="period-c">79</td>
+      <td class="period-c">07/2033</td>
+      <td class="cons-c editable" id="cc_78"><input type="text" data-idx="78" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_78" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_78"><input type="text" data-idx="78" data-type="giro"></td>
+      <td class="exp-c right" id="ge_78">—</td>
+      <td class="comb-c right" id="ct_78">15.011,50</td></tr><tr>
+      <td class="period-c">80</td>
+      <td class="period-c">08/2033</td>
+      <td class="cons-c editable" id="cc_79"><input type="text" data-idx="79" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_79" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_79"><input type="text" data-idx="79" data-type="giro"></td>
+      <td class="exp-c right" id="ge_79">—</td>
+      <td class="comb-c right" id="ct_79">15.011,50</td></tr><tr>
+      <td class="period-c">81</td>
+      <td class="period-c">09/2033</td>
+      <td class="cons-c editable" id="cc_80"><input type="text" data-idx="80" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_80" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_80"><input type="text" data-idx="80" data-type="giro"></td>
+      <td class="exp-c right" id="ge_80">—</td>
+      <td class="comb-c right" id="ct_80">15.011,50</td></tr><tr>
+      <td class="period-c">82</td>
+      <td class="period-c">10/2033</td>
+      <td class="cons-c editable" id="cc_81"><input type="text" data-idx="81" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_81" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_81"><input type="text" data-idx="81" data-type="giro"></td>
+      <td class="exp-c right" id="ge_81">—</td>
+      <td class="comb-c right" id="ct_81">15.011,50</td></tr><tr>
+      <td class="period-c">83</td>
+      <td class="period-c">11/2033</td>
+      <td class="cons-c editable" id="cc_82"><input type="text" data-idx="82" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_82" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_82"><input type="text" data-idx="82" data-type="giro"></td>
+      <td class="exp-c right" id="ge_82">—</td>
+      <td class="comb-c right" id="ct_82">15.011,50</td></tr><tr>
+      <td class="period-c">84</td>
+      <td class="period-c">12/2033</td>
+      <td class="cons-c editable" id="cc_83"><input type="text" data-idx="83" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_83" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_83"><input type="text" data-idx="83" data-type="giro"></td>
+      <td class="exp-c right" id="ge_83">—</td>
+      <td class="comb-c right" id="ct_83">15.011,50</td></tr><tr>
+      <td class="period-c">85</td>
+      <td class="period-c">01/2034</td>
+      <td class="cons-c editable" id="cc_84"><input type="text" data-idx="84" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_84" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_84"><input type="text" data-idx="84" data-type="giro"></td>
+      <td class="exp-c right" id="ge_84">—</td>
+      <td class="comb-c right" id="ct_84">15.011,50</td></tr><tr>
+      <td class="period-c">86</td>
+      <td class="period-c">02/2034</td>
+      <td class="cons-c editable" id="cc_85"><input type="text" data-idx="85" data-type="cons"></td>
+      <td class="cons-c zero" id="cl_85" style="text-align:right;padding:7px 11px">—</td>
+      <td class="giro-c editable giro-inp" id="gc_85"><input type="text" data-idx="85" data-type="giro"></td>
+      <td class="exp-c right" id="ge_85">—</td>
+      <td class="comb-c right" id="ct_85">15.011,50</td></tr><tr class="total-row">
+    <td class="center" colspan="2">TOTAIS</td>
+    <td style="text-align:right" id="tot_cons">1.299.089,74</td>
+    <td style="text-align:right" id="tot_lance">688.563,27</td>
+    <td style="text-align:right" id="tot_giro">1.109.160,00</td>
+    <td style="text-align:right" id="tot_desp">0,00</td>
+    <td style="text-align:right" id="tot_total">3.096.813,01</td></tr></tbody>
     </table>
   </div>
 </div>
@@ -686,8 +1373,7 @@ input[type=file]{display:none}
         Cole abaixo o texto copiado do contrato, proposta ou extrato do consórcio.
         O sistema extrai automaticamente: <strong>total contratado, valor do lance, parcela antes/após o lance e prazo</strong>.
       </p>
-      <textarea class="ta-import" id="consTextInput" rows="8"
-        placeholder="Cole aqui o texto copiado do portal ou proposta do consórcio.
+      <textarea class="ta-import" id="consTextInput" rows="8" placeholder="Cole aqui o texto copiado do portal ou proposta do consórcio.
 
 Formato portal (título + valor na linha abaixo):
 
@@ -702,14 +1388,28 @@ R$3.115,12
 Prazo Atual
 100
 
-Ou texto corrido com os valores na mesma linha."
-        oninput="parseConsText()"></textarea>
-      <div id="consParseStatus"></div>
-      <div id="consParsedFields" class="parsed-fields" style="display:none"></div>
+Ou texto corrido com os valores na mesma linha." oninput="parseConsText()"></textarea>
+      <div id="consParseStatus"><div class="status-msg st-ok">5 de 5 campos identificados.</div></div>
+      <div id="consParsedFields" class="parsed-fields" style="display: grid;"><div class="pf-item found">
+      <div class="pf-lbl">Total contratado</div>
+      <div class="pf-val">R$&nbsp;1.530.140,60</div>
+    </div><div class="pf-item found">
+      <div class="pf-lbl">Valor do lance</div>
+      <div class="pf-val">R$&nbsp;688.563,27</div>
+    </div><div class="pf-item found">
+      <div class="pf-lbl">Parcela antes do lance</div>
+      <div class="pf-val">R$&nbsp;23.112,24</div>
+    </div><div class="pf-item found">
+      <div class="pf-lbl">Parcela após o lance</div>
+      <div class="pf-val">R$&nbsp;15.011,50</div>
+    </div><div class="pf-item found">
+      <div class="pf-lbl">Prazo (meses)</div>
+      <div class="pf-val">86 meses</div>
+    </div></div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeConsImport()">Cancelar</button>
-      <button class="btn btn-cons" id="btnApplyCons" onclick="applyConsParsed()" style="display:none">
+      <button class="btn btn-cons" id="btnApplyCons" onclick="applyConsParsed()" style="display: flex;">
         ✓ Aplicar dados extraídos
       </button>
     </div>
@@ -731,8 +1431,7 @@ Ou texto corrido com os valores na mesma linha."
         <strong>valor da parcela</strong> e <strong>prazo</strong>, depois preenche
         a coluna de giro com a mesma parcela repetida por todo o período.
       </p>
-      <textarea class="ta-import" id="cdcTextInput" rows="8"
-        placeholder="Exemplos de formatos aceitos:
+      <textarea class="ta-import" id="cdcTextInput" rows="8" placeholder="Exemplos de formatos aceitos:
 
 Valor da Parcela
 R$ 2.850,00
@@ -744,8 +1443,7 @@ Prazo
 Valor da Parcela: R$ 2.850,00
 Prazo: 36 meses
 
-— ou texto livre do contrato / proposta CDC —"
-        oninput="parseCdcText()"></textarea>
+— ou texto livre do contrato / proposta CDC —" oninput="parseCdcText()"></textarea>
       <div id="cdcParseStatus"></div>
       <div id="cdcParsedFields" class="parsed-fields" style="display:none;grid-template-columns:1fr 1fr"></div>
     </div>
@@ -769,18 +1467,18 @@ Prazo: 36 meses
     </div>
     <div class="modal-body">
       <div class="tab-bar">
-        <button class="tab-btn active" id="gtab-pdf"  onclick="switchGiroTab('pdf')">📄 PDF</button>
-        <button class="tab-btn"        id="gtab-text" onclick="switchGiroTab('text')">📋 Texto / Planilha</button>
+        <button class="tab-btn" id="gtab-pdf" onclick="switchGiroTab('pdf')">📄 PDF</button>
+        <button class="tab-btn active" id="gtab-text" onclick="switchGiroTab('text')">📋 Texto / Planilha</button>
       </div>
 
       <!-- PDF PANE -->
-      <div class="tab-pane active" id="gpane-pdf">
+      <div class="tab-pane" id="gpane-pdf">
         <div class="drop-zone" id="dropZone" onclick="document.getElementById('pdfFileInput').click()">
           <div class="dz-icon">📄</div>
           <p>Arraste um PDF ou clique para selecionar</p>
           <div class="dz-sub">A coluna de parcelas é identificada automaticamente</div>
         </div>
-        <input type="file" id="pdfFileInput" accept="application/pdf" onchange="handlePdfFile(this.files[0])"/>
+        <input type="file" id="pdfFileInput" accept="application/pdf" onchange="handlePdfFile(this.files[0])">
         <div id="pdfStatus"></div>
         <div id="pdfColSelector" class="col-selector" style="display:none">
           <label>Colunas detectadas — selecione a que contém as PARCELAS:</label>
@@ -792,34 +1490,32 @@ Prazo: 36 meses
       </div>
 
       <!-- TEXT PANE -->
-      <div class="tab-pane" id="gpane-text">
-        <textarea class="ta-import" id="giroTextInput"
-          placeholder="Cole aqui dados copiados de Excel, Google Sheets ou tabela:
+      <div class="tab-pane active" id="gpane-text">
+        <textarea class="ta-import" id="giroTextInput" placeholder="Cole aqui dados copiados de Excel, Google Sheets ou tabela:
 
 Mês	Data	Parcela	Saldo
 1	jan/25	4.666,67	95.333,33
 2	fev/25	4.666,67	90.666,67
 ...
 
-Aceita TAB, ; ou , como separador. Cabeçalho é opcional."
-          oninput="handleGiroText()"></textarea>
+Aceita TAB, ; ou , como separador. Cabeçalho é opcional." oninput="handleGiroText()"></textarea>
         <div class="ta-hint">
           Separadores aceitos: <code>TAB</code> <code>;</code> <code>,</code> · Formatos: <code>1.234,56</code> e <code>1234.56</code>
         </div>
-        <div id="taStatus"></div>
-        <div id="taColSelector" class="col-selector" style="display:none">
+        <div id="taStatus"><div class="status-msg st-ok">59 linhas detectadas.</div></div>
+        <div id="taColSelector" class="col-selector" style="display: block;">
           <label>Selecione a coluna que contém as PARCELAS:</label>
-          <div class="col-list" id="taColList"></div>
+          <div class="col-list" id="taColList"><div class="col-chip selected">1. RESULTADO</div></div>
         </div>
-        <div id="taPreviewWrap" style="display:none">
-          <div class="preview-wrap" id="taPreview"></div>
+        <div id="taPreviewWrap" style="display: block;">
+          <div class="preview-wrap" id="taPreview"><table><thead><tr><th class="sel-col">RESULTADO</th></tr></thead><tbody><tr><td class="sel-col">80268937</td><td class=""></td><td class=""></td><td class=""></td><td class=""></td></tr><tr><td class="sel-col">08.12.2026 às 13:17</td><td class=""></td><td class=""></td><td class=""></td><td class=""></td></tr><tr><td class="sel-col">1,800% a.m. - Prefixada</td><td class=""></td><td class=""></td><td class=""></td><td class=""></td></tr><tr><td class="sel-col">R$ 27.152,34 em 08.01.2027</td><td class=""></td><td class=""></td><td class=""></td><td class=""></td></tr><tr><td class="sel-col">R$ 14.603,67 em 08.12.2030</td><td class=""></td><td class=""></td><td class=""></td><td class=""></td></tr><tr><td class="sel-col">Tarifa de contratação</td><td class="">R$ 5.000,00</td><td class=""></td><td class=""></td><td class=""></td></tr><tr><td class="sel-col">Despesa - IOF</td><td class="">R$ 18.244,01</td><td class=""></td><td class=""></td><td class=""></td></tr><tr><td class="sel-col">Despesa - Adicional IOF</td><td class="">R$ 2.616,54</td><td class=""></td><td class=""></td><td class=""></td></tr><tr><td class="sel-col">Custo Efetivo Total (Mensal)</td><td class=""></td><td class="">2,030% a.m.</td><td class=""></td><td class=""></td></tr><tr><td class="sel-col">Custo Efetivo Total (Anual)</td><td class=""></td><td class="">27,330% a.a.</td><td class=""></td><td class=""></td></tr><tr><td colspan="1" style="...">… mais 49 linhas</td></tr></tbody></table></div>
         </div>
       </div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeGiroImport()">Cancelar</button>
       <button class="btn btn-giro" id="btnImportPdf" onclick="importPdfColumn()" style="display:none">✓ Importar coluna (PDF)</button>
-      <button class="btn btn-giro" id="btnImportTa"  onclick="importTextColumn()" style="display:none">✓ Importar coluna (Texto)</button>
+      <button class="btn btn-giro" id="btnImportTa" onclick="importTextColumn()" style="display: flex;">✓ Importar coluna (Texto)</button>
     </div>
   </div>
 </div>
@@ -836,7 +1532,31 @@ Aceita TAB, ; ou , como separador. Cabeçalho é opcional."
     <div class="modal-body">
       <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--r-md);padding:16px 18px;margin-bottom:14px">
         <div style="font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray-500);margin-bottom:12px">Prévia do relatório</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" id="rep-preview-cards"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" id="rep-preview-cards"><div style="background:var(--white);border:1px solid var(--gray-200);border-radius:var(--r-sm);padding:10px 12px">
+      <div style="font-size:.65rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray-500);margin-bottom:4px">TIR Mensal</div>
+      <div style="font-size:.95rem;font-weight:700;color:#002F6C">1.3028% a.m.</div>
+    </div><div style="background:var(--white);border:1px solid var(--gray-200);border-radius:var(--r-sm);padding:10px 12px">
+      <div style="font-size:.65rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray-500);margin-bottom:4px">TIR Anual</div>
+      <div style="font-size:.95rem;font-weight:700;color:#002F6C">16.80% a.a.</div>
+    </div><div style="background:var(--white);border:1px solid var(--gray-200);border-radius:var(--r-sm);padding:10px 12px">
+      <div style="font-size:.65rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray-500);margin-bottom:4px">Capital Total</div>
+      <div style="font-size:.95rem;font-weight:700;color:#374151">R$&nbsp;2.218.703,87</div>
+    </div><div style="background:var(--white);border:1px solid var(--gray-200);border-radius:var(--r-sm);padding:10px 12px">
+      <div style="font-size:.65rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray-500);margin-bottom:4px">Total Pago</div>
+      <div style="font-size:.95rem;font-weight:700;color:#374151">R$&nbsp;3.096.813,01</div>
+    </div><div style="background:var(--white);border:1px solid var(--gray-200);border-radius:var(--r-sm);padding:10px 12px">
+      <div style="font-size:.65rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray-500);margin-bottom:4px">Total Consórcio</div>
+      <div style="font-size:.95rem;font-weight:700;color:#0092D4">R$&nbsp;1.987.653,01</div>
+    </div><div style="background:var(--white);border:1px solid var(--gray-200);border-radius:var(--r-sm);padding:10px 12px">
+      <div style="font-size:.65rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray-500);margin-bottom:4px">Total Giro</div>
+      <div style="font-size:.95rem;font-weight:700;color:#006B3E">R$&nbsp;1.109.160,00</div>
+    </div><div style="background:var(--white);border:1px solid var(--gray-200);border-radius:var(--r-sm);padding:10px 12px">
+      <div style="font-size:.65rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray-500);margin-bottom:4px">Despesas Giro</div>
+      <div style="font-size:.95rem;font-weight:700;color:#8B6800">R$&nbsp;0,00</div>
+    </div><div style="background:var(--white);border:1px solid var(--gray-200);border-radius:var(--r-sm);padding:10px 12px">
+      <div style="font-size:.65rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray-500);margin-bottom:4px">Custo Total</div>
+      <div style="font-size:.95rem;font-weight:700;color:#374151">R$&nbsp;878.109,14</div>
+    </div></div>
       </div>
       <div style="font-size:.78rem;color:var(--gray-500);line-height:1.7">
         O PDF inclui: resumo dos parâmetros, resultados da TIR e tabela completa do fluxo de pagamentos.
@@ -845,7 +1565,7 @@ Aceita TAB, ; ou , como separador. Cabeçalho é opcional."
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeReportModal()">Cancelar</button>
       <button class="btn btn-primary" onclick="generatePDF()">
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"></path><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"></path></svg>
         Baixar PDF
       </button>
     </div>
@@ -872,12 +1592,37 @@ let activeGiroTab = 'pdf';
 let consLoaded = false;
 let giroLoaded = false;
 
+// modo do painel de giro: 'giro' | 'prop'
+let giroMode = 'giro';
+
+// ══════════════════════════════════════════════════════════
+// MODO GIRO
+// ══════════════════════════════════════════════════════════
+function setGiroMode(mode){
+  giroMode = mode;
+  // botões
+  document.getElementById('modeBtn_giro').classList.toggle('active', mode==='giro');
+  document.getElementById('modeBtn_prop').classList.toggle('active', mode==='prop');
+  document.getElementById('modeBtn_prop').classList.toggle('rec-prop', mode==='prop');
+  // painéis
+  document.getElementById('panel_giro').classList.toggle('active', mode==='giro');
+  document.getElementById('panel_prop').classList.toggle('active', mode==='prop');
+  // toolbar: esconde botão de importação de giro em modo prop
+  const tbGiro = document.getElementById('toolbar_giro_btns');
+  if(tbGiro) tbGiro.style.display = mode==='prop' ? 'none' : 'flex';
+  // reset fluxo de giro ao trocar modo
+  giroFlow = new Array(N).fill(null);
+  giroLoaded = (mode === 'prop'); // rec. próprios não precisa de importação
+  checkResultsVisibility();
+  recalc();
+}
+
 // ══════════════════════════════════════════════════════════
 // DYNAMIC N
 // ══════════════════════════════════════════════════════════
 function updateN(){
   const consMeses = Math.round(rn('cons_meses') || 0);
-  const giroMeses = Math.round(rn('giro_meses') || 0);
+  const giroMeses = giroMode === 'prop' ? 0 : Math.round(rn('giro_meses') || 0);
   const maxN = Math.max(consMeses, giroMeses, 1);
   
   if(maxN !== N){
@@ -970,32 +1715,68 @@ function fmtDate(d){ return d.toLocaleDateString('pt-BR',{month:'2-digit',year:'
 // ══════════════════════════════════════════════════════════
 function xirr(cf, dates){
   if(cf.length!==dates.length||cf.length<2) return NaN;
-  const d0 = dates[0];
+  if(!cf.some(v=>v<0)||!cf.some(v=>v>0)) return NaN;
+  const d0 = dates.reduce((a,b)=>a<b?a:b);
   const t = dates.map(d=>(d-d0)/(365.25*24*3600*1000));
-  const npv  = r => cf.reduce((s,c,i)=>s+c/Math.pow(1+r,t[i]),0);
-  const dnpv = r => cf.reduce((s,c,i)=>s-t[i]*c/Math.pow(1+r,t[i]+1),0);
-  let r=0.1;
-  for(let i=0;i<400;i++){
+  const npv  = r => cf.reduce((sum,c,i)=>sum+c/Math.pow(1+r,t[i]),0);
+  const dnpv = r => cf.reduce((sum,c,i)=>sum-t[i]*c/Math.pow(1+r,t[i]+1),0);
+  const scale = cf.reduce((sum,v)=>sum+Math.abs(v),0);
+  const tol = Math.max(0.01, scale*1e-10);
+  // 1) Newton-Raphson para rapidez.
+  let r=0.10, converged=false;
+  for(let i=0;i<200;i++){
     const f=npv(r), df=dnpv(r);
-    if(Math.abs(df)<1e-14) break;
-    const nr=r-f/df;
-    if(Math.abs(nr-r)<1e-10){r=nr;break;}
-    r=nr; if(r<=-1) r=1e-4;
+    if(!isFinite(f)||!isFinite(df)||Math.abs(df)<1e-14) break;
+    let nr=r-f/df;
+    if(!isFinite(nr)||nr<=-0.999999) break;
+    if(Math.abs(nr-r)<1e-12){r=nr;converged=true;break;}
+    r=nr;
   }
-  return isFinite(r)&&!isNaN(r)?r:NaN;
+  if(converged && Math.abs(npv(r))<=tol) return r;
+  // 2) Contingência: procura intervalo com mudança de sinal e usa bisseção.
+  const grid=[-0.9999,-0.99,-0.9,-0.75,-0.5,-0.25,-0.1,0,0.01,0.05,0.1,0.25,0.5,1,2,5,10,25,50,100];
+  let lo=null, hi=null, flo=null;
+  for(let i=0;i<grid.length-1;i++){
+    const a=grid[i], b=grid[i+1], fa=npv(a), fb=npv(b);
+    if(isFinite(fa)&&isFinite(fb)&&fa*fb<=0){lo=a;hi=b;flo=fa;break;}
+  }
+  if(lo===null) return NaN;
+  for(let i=0;i<300;i++){
+    const mid=(lo+hi)/2, fm=npv(mid);
+    if(!isFinite(fm)) return NaN;
+    if(Math.abs(fm)<=tol || Math.abs(hi-lo)<1e-12) return mid;
+    if(flo*fm<=0){hi=mid;}else{lo=mid;flo=fm;}
+  }
+  const ans=(lo+hi)/2;
+  return Math.abs(npv(ans))<=tol ? ans : NaN;
 }
 
 // ══════════════════════════════════════════════════════════
 // FLOW DEFAULTS
 // ══════════════════════════════════════════════════════════
+function getConsCorrectionFactor(i){
+  const indice=sv('cons_correcao_indice');
+  const taxa=Math.max(0,rn('cons_correcao_pct'))/100;
+  if(indice==='NENHUM'||taxa===0) return 1;
+  const n=i+1;
+  const reajustes=Math.floor(n/12); // 12ª, 24ª, 36ª... já recebem o reajuste
+  return Math.pow(1+taxa,reajustes);
+}
 function getConsDefault(i){
   const meses    = Math.round(rn('cons_meses'));
   const lanceMes = Math.round(rn('cons_lance_mes'));
   const n=i+1;
   if(n>meses) return {parc:0};
-  return {parc: n<lanceMes ? getVal('cons_parc_antes') : getVal('cons_parc_depois')};
+  const base=n<lanceMes ? getVal('cons_parc_antes') : getVal('cons_parc_depois');
+  return {parc:base, corrigida:base*getConsCorrectionFactor(i)};
 }
 function getGiroDefault(i){
+  if(giroMode === 'prop'){
+    const propMes = Math.round(rn('prop_lance_mes'));
+    // no modo prop: coluna mostra o lance apenas no mês configurado
+    if((i+1) === propMes) return getVal('prop_lance_valor');
+    return 0;
+  }
   const meses=Math.round(rn('giro_meses'));
   if(i+1>meses) return 0;
   return getVal('giro_parc');
@@ -1025,7 +1806,7 @@ function buildTable(){
       <td class="cons-c editable" id="cc_${i}"></td>
       <td class="cons-c" id="cl_${i}" style="text-align:right;padding:7px 11px"></td>
       <td class="giro-c editable giro-inp" id="gc_${i}"></td>
-      <td class="exp-c right" id="ge_${i}">${i===0&&giroDesp>0?fmtN(giroDesp):'—'}</td>
+      <td class="exp-c right" id="ge_${i}">—</td>
       <td class="comb-c right" id="ct_${i}"></td>`;
     tbody.appendChild(tr);
 
@@ -1033,11 +1814,14 @@ function buildTable(){
     const ci=document.createElement('input');
     ci.type='text'; ci.dataset.idx=i; ci.dataset.type='cons';
     const dc=getConsDefault(i);
-    ci.value=fmtN(consFlow[i]!==null?consFlow[i]:dc.parc);
+    const cBase=consFlow[i]!==null?consFlow[i]:dc.parc;
+    ci.value=fmtN(cBase*getConsCorrectionFactor(i));
     ci.addEventListener('focus',e=>{e.target.select()});
     ci.addEventListener('blur',e=>{
       const val=parseCurrency(e.target.value);
-      consFlow[+e.target.dataset.idx]=isNaN(val)?null:val;
+      const idx=+e.target.dataset.idx;
+      const fator=getConsCorrectionFactor(idx);
+      consFlow[idx]=isNaN(val)?null:(val/fator);
       e.target.value=fmtN(val);
       updateComputed();
     });
@@ -1076,87 +1860,77 @@ function buildTable(){
 // UPDATE COMPUTED
 // ══════════════════════════════════════════════════════════
 function updateComputed(){
-  const lanceMes   =Math.round(rn('cons_lance_mes'));
-  const lanceVal   =getVal('cons_lance_valor');
+  const lanceMes=Math.round(rn('cons_lance_mes'));
+  const lanceVal=getVal('cons_lance_valor');
   const consCapital=getVal('cons_capital');
-  const giroCapital=getVal('giro_capital');
-  const giroDesp   =getVal('giro_despesas');
-
+  const giroCapital=giroMode==='prop'?getVal('prop_lance_valor'):getVal('giro_capital');
+  const giroDesp=giroMode==='prop'?0:getVal('giro_despesas');
+  const lanceRecProprios = giroMode==='prop' ? lanceVal : Math.max(0,lanceVal-giroCapital);
+  const lanceFinanciadoGiro = giroMode==='giro' ? Math.min(lanceVal,giroCapital) : 0;
+  const consStart=new Date((sv('cons_data')||'2025-01-01')+'T00:00:00');
+  const giroStart=new Date(((giroMode==='prop'?sv('cons_data'):sv('giro_data'))||sv('cons_data')||'2025-01-01')+'T00:00:00');
   let totC=0,totL=0,totG=0;
-  const periods=[];
-
+  const cashEvents=[];
+  const addEvent=(date,value)=>{
+    const key=date.toISOString().slice(0,10);
+    const found=cashEvents.find(e=>e.key===key);
+    if(found) found.value+=value; else cashEvents.push({key,date,value});
+  };
+  addEvent(consStart,-consCapital);
+  if(giroMode==='giro'){
+    // O giro é liberado na data informada; despesas reduzem o valor líquido recebido uma única vez.
+    addEvent(giroStart,-(giroCapital-giroDesp));
+  } else if(giroCapital>0){
+    // Recursos próprios são aportados na data inicial do consórcio.
+    addEvent(consStart,-giroCapital);
+  }
   for(let i=0;i<N;i++){
-    const n=i+1;
-    const isLance=(n===lanceMes);
+    const n=i+1, isLance=n===lanceMes;
     const defC=getConsDefault(i), defG=getGiroDefault(i);
     const cInpEl=document.querySelector(`#cc_${i} input`);
     const gInpEl=document.querySelector(`#gc_${i} input`);
-
-    const cp=consFlow[i]!==null?consFlow[i]:defC.parc;
+    const cBase=consFlow[i]!==null?consFlow[i]:defC.parc;
+    const cp=cBase*getConsCorrectionFactor(i);
     const gp=giroFlow[i]!==null?giroFlow[i]:defG;
     const la=isLance?lanceVal:0;
-    const de=(i===0)?giroDesp:0; // despesas apenas no mês 1
-
-    if(cInpEl&&consFlow[i]===null) cInpEl.value=fmtN(cp);
+    const de=0; // despesas já deduzidas do valor líquido liberado; não repetidas nas parcelas
+    if(cInpEl) cInpEl.value=fmtN(cp);
     if(gInpEl&&giroFlow[i]===null) gInpEl.value=fmtN(gp);
-
     const total=cp+la+gp+de;
     totC+=cp; totL+=la; totG+=gp;
-
+    if(cp+la>0) addEvent(addMonths(sv('cons_data'),n),cp+la);
+    if(giroMode==='giro'&&gp>0) addEvent(addMonths(sv('giro_data'),n),gp);
+    if(giroMode==='prop'&&gp>0) addEvent(addMonths(sv('cons_data'),n),gp);
     const lc=document.getElementById(`cl_${i}`);
     if(lc){
       if(la>0){lc.textContent=fmtN(la);lc.style.color='#8B6800';lc.style.fontWeight='700';lc.classList.remove('zero');}
-      else    {lc.textContent='—';lc.style.color='';lc.style.fontWeight='';lc.classList.add('zero');}
+      else{lc.textContent='—';lc.style.color='';lc.style.fontWeight='';lc.classList.add('zero');}
     }
-
-    // Despesas cell (read-only, já preenchida no build)
     const ge=document.getElementById(`ge_${i}`);
-    if(ge && i===0 && giroDesp>0){
-      ge.textContent=fmtN(giroDesp);
-    }
-
-    setCmp(`ct_${i}`,total, total===0);
-    periods.push({total, date:addMonths(sv('cons_data'),n)});
+    if(ge) ge.textContent='—';
+    setCmp(`ct_${i}`,total,total===0);
   }
-
-  setTot('tot_cons', totC);
-  setTot('tot_lance',totL);
-  setTot('tot_giro', totG);
-  setTot('tot_desp', giroDesp);
-  setTot('tot_total',totC+totL+totG+giroDesp);
-
-  // XIRR — considera despesas como saída no mês 1
-  let lastNonZero = -1;
-  for(let i=periods.length-1;i>=0;i--){
-    if(periods[i].total>0){ lastNonZero=i; break; }
-  }
-
-  let tirA=NaN, tirM=NaN;
-  if(lastNonZero>=0){
-    const t0=new Date((sv('cons_data')||'2025-01-01')+'T00:00:00');
-    const cfV=[-(consCapital+giroCapital)];
-    const cfD=[t0];
-    // Despesas do giro são subtraídas do capital recebido (mês 0)
-    if(giroDesp>0){
-      cfV[0] += giroDesp; // reduz o valor líquido recebido
-    }
-    for(let i=0;i<=lastNonZero;i++){
-      const p=periods[i];
-      if(p.total>0){ cfV.push(p.total); cfD.push(p.date); }
-    }
-    if(cfV.length>1){ tirA=xirr(cfV,cfD); tirM=Math.pow(1+tirA,1/12)-1; }
-  }
-
-  document.getElementById('res_tir_m').textContent    = fmtPctM(tirM);
-  document.getElementById('res_tir_a').textContent    = fmtPctA(tirA);
-  document.getElementById('res_capital').textContent  = fmt(consCapital+giroCapital);
-  document.getElementById('res_cons_total').textContent = fmt(totC+totL);
-  document.getElementById('res_giro_total').textContent = fmt(totG+giroDesp);
-  document.getElementById('res_despesas').textContent = fmt(giroDesp);
-  document.getElementById('res_total_pago').textContent = fmt(totC+totL+totG+giroDesp);
-  document.getElementById('res_custo').textContent    = fmt((totC+totL+totG+giroDesp)-(consCapital+giroCapital));
+  setTot('tot_cons',totC); setTot('tot_lance',totL); setTot('tot_giro',totG);
+  setTot('tot_desp',giroDesp); setTot('tot_total',totC+totL+totG+giroDesp);
+  cashEvents.sort((a,b)=>a.date-b.date);
+  const cfV=cashEvents.filter(e=>Math.abs(e.value)>1e-9).map(e=>e.value);
+  const cfD=cashEvents.filter(e=>Math.abs(e.value)>1e-9).map(e=>e.date);
+  const tirA=cfV.length>1?xirr(cfV,cfD):NaN;
+  const tirM=isFinite(tirA)?Math.pow(1+tirA,1/12)-1:NaN;
+  document.getElementById('res_tir_m').textContent=fmtPctM(tirM);
+  document.getElementById('res_tir_a').textContent=fmtPctA(tirA);
+  document.getElementById('res_lance_proprio').textContent=fmt(lanceRecProprios);
+  const cardLanceProprio=document.getElementById('card_lance_proprio');
+  if(cardLanceProprio) cardLanceProprio.style.display=lanceRecProprios>0?'':'none';
+  document.getElementById('res_capital').textContent=fmt(consCapital+giroCapital);
+  document.getElementById('res_cons_total').textContent=fmt(totC+totL);
+  document.getElementById('res_giro_total').textContent=fmt(totG+giroDesp);
+  document.getElementById('res_despesas').textContent=fmt(giroDesp);
+  document.getElementById('res_total_pago').textContent=fmt(totC+totL+totG+giroDesp);
+  document.getElementById('res_custo').textContent=fmt((totC+totL+totG+giroDesp)-(consCapital+giroCapital));
+  const cardDesp=document.getElementById('card_despesas');
+  if(cardDesp) cardDesp.style.display=giroMode==='prop'?'none':'';
 }
-
 function setCmp(id,val,zero){
   const el=document.getElementById(id); if(!el) return;
   el.textContent=zero?'—':fmtN(val);
@@ -1176,6 +1950,7 @@ function recalc(){
   rt=setTimeout(()=>{
     updateN();
     buildTable();
+    checkResultsVisibility();
   },80); 
 }
 
@@ -1184,6 +1959,39 @@ function recalc(){
 // ══════════════════════════════════════════════════════════
 function resetConsFlow(){ consFlow=new Array(N).fill(null); buildTable(); }
 function resetGiroFlow(){ giroFlow=new Array(N).fill(null); buildTable(); }
+
+function clearGiroData(){
+  ['giro_capital','giro_despesas','giro_parc'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.value='';
+  });
+  ['giro_capital_raw','giro_despesas_raw','giro_parc_raw'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.value='';
+  });
+  const meses=document.getElementById('giro_meses');
+  if(meses) meses.value='';
+  const simulationDate=new Date();
+  simulationDate.setDate(simulationDate.getDate()+30);
+  const y=simulationDate.getFullYear();
+  const m=String(simulationDate.getMonth()+1).padStart(2,'0');
+  const d=String(simulationDate.getDate()).padStart(2,'0');
+  const data=document.getElementById('giro_data');
+  if(data) data.value=`${y}-${m}-${d}`;
+  giroFlow=new Array(N).fill(null);
+  giroLoaded=false;
+  cdcData={parc:0,prazo:0};
+  cdcParsedData={parc:0,prazo:0};
+  if(typeof pdfParsed!=='undefined') pdfParsed={headers:[],rows:[],selectedCol:-1};
+  if(typeof taParsed!=='undefined') taParsed={headers:[],rows:[],selectedCol:-1};
+  const cdcText=document.getElementById('cdcText'); if(cdcText) cdcText.value='';
+  const taText=document.getElementById('taText'); if(taText) taText.value='';
+  resetGiroPdfUI();
+  resetGiroTaUI();
+  updateN();
+  buildTable();
+  checkResultsVisibility();
+}
 function clearAll(){ 
   consFlow=new Array(N).fill(null); 
   giroFlow=new Array(N).fill(null); 
@@ -1192,6 +2000,7 @@ function clearAll(){
   taParsed={headers:[],rows:[],selectedCol:-1};
   consLoaded = false;
   giroLoaded = false;
+  setGiroMode('giro');
   checkResultsVisibility();
   buildTable(); 
 }
@@ -1201,11 +2010,19 @@ function clearAll(){
 // ══════════════════════════════════════════════════════════
 function checkResultsVisibility() {
   const bar = document.getElementById('results-bar');
-  if (consLoaded && giroLoaded) {
+  // Exibe o resumo também quando o giro foi preenchido manualmente.
+  // A importação do demonstrativo não é requisito para calcular a XIRR.
+  const consOk = getVal('cons_capital') > 0 && rn('cons_meses') > 0 && !!sv('cons_data');
+  const giroOk = giroMode === 'prop' ||
+    (getVal('giro_capital') > 0 && rn('giro_meses') > 0 && getVal('giro_parc') > 0 && !!sv('giro_data'));
+  if (consOk && giroOk) {
     bar.classList.add('visible');
   } else {
     bar.classList.remove('visible');
   }
+  // Atualiza label dinâmico
+  const lbl = document.getElementById('res_giro_total_lbl');
+  if(lbl) lbl.textContent = giroMode === 'prop' ? 'Lance (Rec. Próprios)' : 'Total Giro (com despesas)';
 }
 
 // ══════════════════════════════════════════════════════════
@@ -1634,12 +2451,10 @@ function openReportModal(){
     {lbl:'TIR Mensal',      val:document.getElementById('res_tir_m').textContent,     col:'#002F6C'},
     {lbl:'TIR Anual',       val:document.getElementById('res_tir_a').textContent,     col:'#002F6C'},
     {lbl:'Capital Total',   val:document.getElementById('res_capital').textContent,   col:'#374151'},
-    {lbl:'Total Pago',      val:document.getElementById('res_total_pago').textContent,col:'#374151'},
-    {lbl:'Total Consórcio', val:document.getElementById('res_cons_total').textContent,col:'#0092D4'},
-    {lbl:'Total Giro',      val:document.getElementById('res_giro_total').textContent,col:'#006B3E'},
     {lbl:'Despesas Giro',   val:document.getElementById('res_despesas').textContent,  col:'#8B6800'},
-    {lbl:'Custo Total',     val:document.getElementById('res_custo').textContent,     col:'#374151'},
   ];
+  const lanceProprio=parseCurrency(document.getElementById('res_lance_proprio').textContent);
+  if(lanceProprio>0) cards.push({lbl:'Lance com Recursos Próprios',val:fmt(lanceProprio),col:'#8B6800'});
   document.getElementById('rep-preview-cards').innerHTML=cards.map(c=>
     `<div style="background:var(--white);border:1px solid var(--gray-200);border-radius:var(--r-sm);padding:10px 12px">
       <div style="font-size:.65rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray-500);margin-bottom:4px">${c.lbl}</div>
@@ -1691,10 +2506,15 @@ function generatePDF(){
   doc.text('Simulador TIR',W-M,23,{align:'right'});
   y=44;
 
+  const lanceTotalPdf=getVal('cons_lance_valor');
+  const giroCapitalPdf=giroMode==='giro'?getVal('giro_capital'):0;
+  const lanceGiroPdf=Math.min(lanceTotalPdf,giroCapitalPdf);
+  const lanceProprioPdf=giroMode==='prop'?lanceTotalPdf:Math.max(0,lanceTotalPdf-giroCapitalPdf);
   doc.setFillColor(...gray1);
-  doc.roundedRect(M,y,W-2*M,50,3,3,'F');
+  const paramsBoxH = lanceProprioPdf>0 ? 77 : (lanceGiroPdf>0 ? 77 : 64);
+  doc.roundedRect(M,y,W-2*M,paramsBoxH,3,3,'F');
   doc.setDrawColor(...gray2);
-  doc.roundedRect(M,y,W-2*M,50,3,3,'S');
+  doc.roundedRect(M,y,W-2*M,paramsBoxH,3,3,'S');
   doc.setFont('helvetica','bold');
   doc.setFontSize(8);
   doc.setTextColor(...teal);
@@ -1709,10 +2529,14 @@ function generatePDF(){
     ['Parcela (após)',    fmt(getVal('cons_parc_depois'))],
     ['Valor do Lance',    fmt(getVal('cons_lance_valor'))],
     ['Mês do Lance',      'Mês '+rn('cons_lance_mes')],
+    ['Índice Correção',    sv('cons_correcao_indice')],
+    ['Correção Anual',     rn('cons_correcao_pct').toFixed(2)+'%'],
     ['Capital de Giro',   fmt(getVal('giro_capital'))],
     ['Prazo de Giro',     rn('giro_meses')+' meses'],
     ['Despesas do Giro',  fmt(getVal('giro_despesas'))],
   ];
+  if(lanceGiroPdf>0) params.push(['Lance Financiado pelo Giro',fmt(lanceGiroPdf)]);
+  if(lanceProprioPdf>0) params.push(['Lance com Recursos Próprios',fmt(lanceProprioPdf)]);
   const cw4=(W-2*M-12)/4;
   params.forEach((p,i)=>{
     const col=i%4, row=Math.floor(i/4);
@@ -1726,7 +2550,7 @@ function generatePDF(){
     doc.setTextColor(...gray9);
     doc.text(p[1],px,py+5.5);
   });
-  y+=58;
+  y+=paramsBoxH+8;
 
   doc.setFont('helvetica','bold');
   doc.setFontSize(8);
@@ -1740,12 +2564,9 @@ function generatePDF(){
     {lbl:'TIR Mensal',      val:document.getElementById('res_tir_m').textContent,      color:navy,  hl:true},
     {lbl:'TIR Anual',       val:document.getElementById('res_tir_a').textContent,      color:navy,  hl:true},
     {lbl:'Capital Total',   val:document.getElementById('res_capital').textContent,    color:gray7, hl:false},
-    {lbl:'Total Pago',      val:document.getElementById('res_total_pago').textContent, color:gray7, hl:false},
-    {lbl:'Total Consórcio', val:document.getElementById('res_cons_total').textContent, color:teal,  hl:false},
-    {lbl:'Total Giro',      val:document.getElementById('res_giro_total').textContent, color:green, hl:false},
     {lbl:'Despesas Giro',   val:document.getElementById('res_despesas').textContent,   color:[139,104,0], hl:false},
-    {lbl:'Custo Total',     val:document.getElementById('res_custo').textContent,      color:gray7, hl:false},
   ];
+  if(lanceProprioPdf>0) results.push({lbl:'Lance com Recursos Próprios',val:fmt(lanceProprioPdf),color:[139,104,0],hl:false});
 
   const cw=(W-2*M)/4-2;
   const rh=22;
@@ -1784,8 +2605,8 @@ function generatePDF(){
     const gp=parseCurrency(gInpEl?.value||'0');
     const lanceEl=document.getElementById(`cl_${i}`);
     const la=lanceEl&&lanceEl.textContent!=='—'?parseCurrency(lanceEl.textContent):0;
-    const de=(i===0)?getVal('giro_despesas'):0;
-    const total=cp+gp+la+de;
+    const de=0;
+    const total=cp+gp+la;
     if(total===0&&i>=Math.max(rn('cons_meses'),rn('giro_meses'))) continue;
     const dateEl=document.querySelector(`#flow-body tr:nth-child(${i+1}) td:nth-child(2)`);
     rows.push([
@@ -1804,18 +2625,19 @@ function generatePDF(){
     head:[['Mês','Data','Parc. Cons.','Lance','Parc. Giro','Despesas','Total']],
     body:rows,
     theme:'grid',
-    styles:{font:'helvetica',fontSize:7.5,cellPadding:2.5,textColor:[...gray9],lineColor:[...gray2],lineWidth:0.2},
-    headStyles:{fillColor:[...navy],textColor:[...white],fontSize:7.5,fontStyle:'bold',lineColor:[...navyD],lineWidth:0.3},
+    styles:{font:'helvetica',fontSize:6.8,cellPadding:{top:1.25,right:1.2,bottom:1.25,left:1.2},textColor:[...gray9],lineColor:[...gray2],lineWidth:0.2,overflow:'hidden',minCellHeight:4.8},
+    headStyles:{fillColor:[...navy],textColor:[...white],fontSize:6.8,fontStyle:'bold',lineColor:[...navyD],lineWidth:0.3},
     alternateRowStyles:{fillColor:[...gray1]},
     columnStyles:{
       0:{halign:'center',cellWidth:8},
-      1:{halign:'center',cellWidth:14},
-      2:{halign:'right'},
-      3:{halign:'right'},
-      4:{halign:'right'},
-      5:{halign:'right'},
-      6:{halign:'right',fontStyle:'bold'},
+      1:{halign:'center',cellWidth:13},
+      2:{halign:'right',cellWidth:29},
+      3:{halign:'right',cellWidth:29},
+      4:{halign:'right',cellWidth:29},
+      5:{halign:'right',cellWidth:28},
+      6:{halign:'right',cellWidth:42,fontStyle:'bold'},
     },
+    rowPageBreak:'avoid',
     margin:{left:M,right:M},
     didParseCell(data){
       if(data.section==='body'){
@@ -1856,9 +2678,17 @@ function generatePDF(){
 // INIT
 // ══════════════════════════════════════════════════════════
 window.addEventListener('DOMContentLoaded',()=>{
-  const today = new Date().toISOString().slice(0,10);
-  document.getElementById('cons_data').value = today;
-  document.getElementById('giro_data').value = today;
+  const simulationDate = new Date();
+  const localDate = d => {
+    const y=d.getFullYear();
+    const m=String(d.getMonth()+1).padStart(2,'0');
+    const day=String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  };
+  document.getElementById('cons_data').value = localDate(simulationDate);
+  const giroInitialDate = new Date(simulationDate);
+  giroInitialDate.setDate(giroInitialDate.getDate()+30);
+  document.getElementById('giro_data').value = localDate(giroInitialDate);
   const dz=document.getElementById('dropZone');
   dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag-over')});
   dz.addEventListener('dragleave',()=>dz.classList.remove('drag-over'));
@@ -1870,7 +2700,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   });
   updateN();
   buildTable();
+  checkResultsVisibility();
 });
 </script>
-</body>
-</html>
+
+</body></html>
